@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Scanner - Attendance System</title>
+    <script src="/static/js/jsqr.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js"></script>
+    <script>
+        // dynamically load jsQR with fallback to jsDelivr
+        (function(){
+            var s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+            s.async = false;
+            document.head.appendChild(s);
+        })();
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .scanner-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+        }
+
+        .scanner-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .scanner-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .scanner-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .scanner-header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .scanner-content {
+            padding: 30px;
+        }
+
+        #canvas {
+            width: 100%;
+            max-width: 400px;
+            display: block;
+            margin: 0 auto;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        #qr-result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+            font-weight: 600;
+        }
+
+        #qr-result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .camera-permission {
+            text-align: center;
+            color: #666;
+            padding: 20px 0;
+        }
+
+        .camera-permission button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .location-action {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .location-action button {
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+            color: white;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .location-action button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25);
+        }
+
+        .manual-location {
+            margin: 16px 0 0;
+            padding: 18px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+        }
+
+        .manual-location input {
+            width: calc(50% - 10px);
+            padding: 12px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            margin-right: 10px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .manual-location input:last-child {
+            margin-right: 0;
+        }
+
+        .manual-location button {
+            margin-top: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .manual-location button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.22);
+        }
+
+        .camera-permission button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .status-message.info {
+            background: #e7f3ff;
+            color: #0066cc;
+            border: 1px solid #b3d9ff;
+        }
+
+        .status-message.error {
+            background: #ffe7e7;
+            color: #cc0000;
+            border: 1px solid #ffb3b3;
+        }
+
+        .skip-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .skip-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .skip-link a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="scanner-container">
+    <div class="scanner-card">
+        <div class="scanner-header">
+            <h1>📱 QR Code Scanner</h1>
+            <p>Scan your QR code to proceed</p>
+        </div>
+        <div class="status-message info">
+            📍 Your location will be captured when you check in to track attendance.
+        </div>
+        <div class="status-message" id="location-status" style="background:#eef6ff; color:#1d4ed8; border:1px solid #c7d2fe;">
+            Checking location permission...
+        </div>
+        <div class="status-message" id="location-error" style="display:none; background:#ffefef; color:#b91c1c; border:1px solid #fecaca;"></div>
+        <div class="location-action" id="location-action" style="display:none;">
+            <button type="button" onclick="requestLocation()">📍 Request location again</button>
+        </div>
+        <div class="manual-location" id="manual-location" style="display:none;">
+            <div class="status-message info" style="background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1;">
+                📌 If automatic location is unavailable, you can enter latitude and longitude manually.
+            </div>
+            <div>
+                <input id="manual-lat" type="text" placeholder="Latitude (e.g. 12.9716)">
+                <input id="manual-lng" type="text" placeholder="Longitude (e.g. 77.5946)">
+            </div>
+            <button type="button" onclick="applyManualLocation()">Use manual location</button>
+        </div>
+
+        <div class="scanner-content">
+            <div class="status-message info">
+                📸 Point your camera at the QR code
+            </div>
+
+            <canvas id="canvas" style="border: 2px solid #ddd; border-radius: 8px; width: 100%;"></canvas>
+            
+            <div class="camera-permission" id="camera-permission" style="display: none;">
+                <p>Camera permission is required to scan QR codes.</p>
+                <button onclick="location.reload()">🔄 Retry</button>
+            </div>
+
+            <div id="qr-result"></div>
+
+            <div class="skip-link">
+                <a href="/login">Skip to Login →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const qrResult = document.getElementById('qr-result');
+    const cameraPermission = document.getElementById('camera-permission');
+    const locationAction = document.getElementById('location-action');
+    const manualLocationBox = document.getElementById('manual-location');
+    const manualLatInput = document.getElementById('manual-lat');
+    const manualLngInput = document.getElementById('manual-lng');
+    let currentLatitude = null;
+    let currentLongitude = null;
+    let geoPermissionState = 'prompt';
+
+    function showError(msg) {
+        qrResult.textContent = '❌ ' + msg;
+        qrResult.className = 'error';
+        qrResult.style.display = 'block';
+        canvas.style.display = 'none';
+        if (cameraPermission) cameraPermission.style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+        qrResult.textContent = '✅ ' + msg;
+        qrResult.className = 'success';
+        qrResult.style.display = 'block';
+        canvas.style.display = 'none';
+    }
+
+    function updateLocationStatus() {
+        const locationNotice = document.getElementById('location-status');
+        const locationError = document.getElementById('location-error');
+        if (!locationNotice) return;
+
+        if (locationError) {
+            locationError.style.display = 'none';
+        }
+
+        if (currentLatitude !== null && currentLongitude !== null) {
+            locationNotice.textContent = `📍 Location ready (${currentLatitude.toFixed(5)}, ${currentLongitude.toFixed(5)}). Map link will appear after check-in.`;
+            locationNotice.style.color = '#155724';
+            locationAction.style.display = 'none';
+            manualLocationBox.style.display = 'none';
+            return;
+        }
+
+        if (geoPermissionState === 'denied') {
+            locationNotice.textContent = '📍 Location permission is denied. Click the lock icon in the browser address bar and set Location to Allow.';
+            locationNotice.style.color = '#b91c1c';
+            locationAction.style.display = 'block';
+            return;
+        }
+
+        if (geoPermissionState === 'granted') {
+            locationNotice.textContent = '📍 Location permission granted, but coordinates are not available yet. Click the button below to retry.';
+            locationNotice.style.color = '#2563eb';
+            locationAction.style.display = 'block';
+            manualLocationBox.style.display = 'block';
+            return;
+        }
+
+        if (geoPermissionState === 'prompt') {
+            locationNotice.textContent = '📍 Click the button below to request location permission, then scan the QR code.';
+            locationNotice.style.color = '#2563eb';
+            locationAction.style.display = 'block';
+            manualLocationBox.style.display = 'block';
+            return;
+        }
+
+        locationNotice.textContent = '📍 Location not available yet. Allow location permissions and try again.';
+        locationNotice.style.color = '#666';
+        locationAction.style.display = 'block';
+        manualLocationBox.style.display = 'block';
+    }
+
+    async function refreshPermissionState() {
+        if (!navigator.permissions) {
+            geoPermissionState = 'prompt';
+            updateLocationStatus();
+            return;
+        }
+
+        try {
+            const status = await navigator.permissions.query({ name: 'geolocation' });
+            geoPermissionState = status.state;
+            status.onchange = () => {
+                geoPermissionState = status.state;
+                updateLocationStatus();
+            };
+        } catch (permissionError) {
+            console.warn('Permission API unavailable:', permissionError);
+            geoPermissionState = 'prompt';
+        }
+        updateLocationStatus();
+    }
+
+    async function fetchLocation() {
+        if (!navigator.geolocation) {
+            currentLatitude = null;
+            currentLongitude = null;
+            updateLocationStatus();
+            return;
+        }
+
+        try {
+            const position = await new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    enableHighAccuracy: true,
+                    timeout: 7000,
+                    maximumAge: 0
+                });
+            });
+            currentLatitude = position.coords.latitude;
+            currentLongitude = position.coords.longitude;
+        } catch (geoError) {
+            console.warn('Geolocation failed:', geoError);
+
+            if (geoError && geoError.code === 1) {
+                geoPermissionState = 'denied';
+            }
+
+            currentLatitude = null;
+            currentLongitude = null;
+
+            const locationError = document.getElementById('location-error');
+            if (locationError) {
+                let message = 'Geolocation failed.';
+                if (geoError && geoError.message) {
+                    message += ' ' + geoError.message;
+                }
+                if (geoError && geoError.code === 2) {
+                    message = 'Location unavailable. Please check your device or network and try again.';
+                }
+                if (geoError && geoError.code === 3) {
+                    message = 'Location request timed out. Try again.';
+                }
+                locationError.textContent = message;
+                locationError.style.display = 'block';
+            }
+        }
+        updateLocationStatus();
+    }
+
+    async function requestLocation() {
+        await fetchLocation();
+    }
+
+    function applyManualLocation() {
+        const lat = parseFloat(manualLatInput.value.trim());
+        const lng = parseFloat(manualLngInput.value.trim());
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            alert('Please enter valid latitude and longitude values.');
+            return;
+        }
+        currentLatitude = lat;
+        currentLongitude = lng;
+        updateLocationStatus();
+    }
+
+    async function postCheckin(data) {
+        const latitude = currentLatitude;
+        const longitude = currentLongitude;
+
+        try {
+            const response = await fetch('/checkin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ data, latitude, longitude })
+            });
+
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                const errorMessage = result?.message || response.statusText || 'Server returned an error.';
+                return { success: false, message: errorMessage };
+            }
+
+            return result || { success: false, message: 'Invalid server response.' };
+        } catch (error) {
+            console.error('Check-in request failed:', error);
+            return { success: false, message: 'Unable to connect to server. Is the Flask app running at http://localhost:5000?' };
+        }
+    }
+
+    async function startScanner() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showError('Camera not supported by this browser. Use a modern browser.');
+            return;
+        }
+
+        if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+            showError('Camera access requires HTTPS or localhost. Serve the app over HTTPS or use localhost.');
+            return;
+        }
+
+        try {
+            await refreshPermissionState();
+            await fetchLocation();
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            const video = document.createElement('video');
+            video.setAttribute('playsinline', 'true');
+            video.srcObject = stream;
+            await video.play();
+
+            video.addEventListener('loadedmetadata', () => {
+                if (video.videoWidth && video.videoHeight) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    canvas.style.width = '100%';
+                }
+            });
+
+            async function scanFrame() {
+                if (video.readyState < 2) {
+                    requestAnimationFrame(scanFrame);
+                    return;
+                }
+
+                if (video.videoWidth === 0 || video.videoHeight === 0) {
+                    requestAnimationFrame(scanFrame);
+                    return;
+                }
+
+                if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                }
+
+                try {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                } catch (e) {
+                    requestAnimationFrame(scanFrame);
+                    return;
+                }
+
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
+
+                if (code && code.data) {
+                    try { stream.getTracks().forEach(track => track.stop()); } catch (e) {}
+                    const result = await postCheckin(code.data);
+                    if (result.success) {
+                        const locationText = (currentLatitude !== null && currentLongitude !== null)
+                            ? ' Location captured successfully.'
+                            : ' Location was not captured.';
+                        showSuccess(result.message + locationText + ' You can log in to view records.');
+                    } else {
+                        showError(result.message || 'Check-in failed.');
+                    }
+                    return;
+                }
+                requestAnimationFrame(scanFrame);
+            }
+
+            scanFrame();
+        } catch (err) {
+            console.error('Camera error:', err);
+            if (cameraPermission) cameraPermission.style.display = 'block';
+            canvas.style.display = 'none';
+
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+                qrResult.textContent = '❌ Camera access denied. Please enable camera permissions.';
+            } else if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
+                qrResult.textContent = '❌ No camera found on this device.';
+            } else {
+                qrResult.textContent = '❌ Camera error: ' + (err.message || err.name || 'unknown');
+            }
+
+            qrResult.className = 'error';
+            qrResult.style.display = 'block';
+        }
+    }
+
+    window.addEventListener('load', startScanner);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Attendance Dashboard</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --card: #ffffff;
+            --muted: #69707a;
+            --accent: linear-gradient(90deg,#667eea,#764ba2);
+            --primary: #5b6ef8;
+            --success: #2bb673;
+            --danger: #e05a5a;
+            --table-border: #e6ecf1;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            color: #263238;
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 36px auto;
+            padding: 20px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 20px;
+            box-shadow: 0 6px 18px rgba(102,110,234,0.18);
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 14px;
+            border-radius: 8px;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn.download { background: var(--success); }
+        .btn.logout { background: var(--danger); }
+        .btn.search { background: var(--primary); border: none; cursor: pointer; }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 30px rgba(29,29,45,0.06);
+        }
+
+        .search-row {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        input[type=text], input[type=date] {
+            padding: 12px 14px;
+            border: 1px solid #e6eef8;
+            border-radius: 10px;
+            background: #fbfdff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        input[type=text]:focus, input[type=date]:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 110, 234, 0.1);
+        }
+
+        .search-actions { display: flex; gap: 12px; }
+
+        .meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 18px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .table-wrap {
+            margin-top: 22px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card);
+            min-width: 700px;
+        }
+
+        thead th {
+            background: linear-gradient(180deg,#2f3dd6,#3b47df);
+            color: #fff;
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--table-border);
+            color: #223;
+        }
+
+        tbody tr:nth-child(even) { background: #fbfdff; }
+        tbody tr:hover { background: #f1f6ff; }
+
+        .muted { color: var(--muted); font-size: 13px; }
+
+        @media (max-width: 700px) {
+            .search-row { flex-direction: column; align-items: stretch; }
+            .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+        }
+
+        .notifications-card {
+            margin-bottom: 20px;
+        }
+
+        .notifications-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            font-weight: 700;
+            color: #223;
+        }
+
+        .notifications-list {
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .notification-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            background: linear-gradient(135deg, #f0f4ff, #f8faff);
+            border-left: 4px solid #667eea;
+            border-radius: 6px;
+            font-size: 13px;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .notification-item.new {
+            background: linear-gradient(135deg, #e8f0ff, #f5f9ff);
+            border-left-color: #10b981;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .notification-info {
+            flex: 1;
+        }
+
+        .notification-name {
+            font-weight: 600;
+            color: #223;
+            margin-bottom: 4px;
+        }
+
+        .notification-time {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .notification-badge {
+            font-size: 16px;
+            margin-left: 10px;
+        }
+
+        .notifications-empty {
+            padding: 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .notifications-loading {
+            padding: 8px 14px;
+            color: var(--muted);
+            font-size: 12px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="topbar">
+        <div class="brand">
+            <div class="logo">AS</div>
+            <div>
+                <h1>Attendance Dashboard</h1>
+                <div class="muted">Quick view of attendance records</div>
+            </div>
+        </div>
+        <div class="top-actions">
+            <a href="/download" class="btn download">📥 Download CSV</a>
+        </div>
+    </div>
+    <div class="card notifications-card">
+        <div class="notifications-header">
+            <span>🔴 Live Check-ins</span>
+        </div>
+        <div class="notifications-list" id="notificationsFeed">
+            <div class="notifications-loading">Loading live data...</div>
+        </div>
+    </div>
+    <div class="card">
+        <form method="POST">
+            <div class="search-row">
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date">
+                </div>
+                <div class="form-group" style="flex:1; min-width:180px;">
+                    <label>Name / Employee ID</label>
+                    <input type="text" name="name" placeholder="Search by name or employee id">
+                </div>
+                <div class="search-actions">
+                    <button type="submit" class="btn search">🔍 Search</button>
+                </div>
+            </div>
+        </form>
+        <div class="meta">
+            <div class="muted">Results show after search</div>
+            <div class="muted">Total: {% if records %}{{ records|length }}{% else %}0{% endif %}</div>
+        </div>
+        <div class="table-wrap">
+            {% if records %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:6%">#</th>
+                        <th style="width:16%">Employee ID</th>
+                        <th style="width:14%">Name</th>
+                        <th style="width:18%">Time</th>
+                        <th style="width:16%">Location</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r[0] }}</td>
+                        <td>{{ r[1] }}</td>
+                        <td>{{ r[2] }}</td>
+                        <td>{{ r[3] }}</td>
+                        <td>
+                            {% if r[4] and r[5] %}
+                                <a href="https://maps.google.com/?q={{ r[4] }},{{ r[5] }}" target="_blank" style="color:#667eea; text-decoration:none; font-weight:600;">📍 View Map</a>
+                            {% else %}
+                                <span style="color:var(--muted); font-size:12px;">No location</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div style="padding:30px; text-align:center; color:var(--muted);">No records found. Please search by date or name/ID.</div>
+            {% endif %}
+        </div>
+        <div class="logout-row" style="margin-top:18px; display:flex; justify-content:flex-end;">
+            <a href="/logout" class="btn logout">🚪 Logout</a>
+        </div>
+    </div>
+</div>
+<script>
+    let lastNotificationId = 0;
+    const notificationsFeed = document.getElementById('notificationsFeed');
+
+    function formatTime(isoTime) {
+        const date = new Date(isoTime);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMins = Math.floor(diffMs / 60000);
+
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return diffMins + ' min' + (diffMins > 1 ? 's' : '') + ' ago';
+
+        const hours = Math.floor(diffMins / 60);
+        if (hours < 24) return hours + ' hr' + (hours > 1 ? 's' : '') + ' ago';
+
+        const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const datePart = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return time + ' on ' + datePart;
+    }
+
+    function fetchNotifications() {
+        fetch('/api/notifications')
+            .then(response => {
+                if (response.status === 403) {
+                    // Session expired or not authenticated
+                    return null;
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!data) return;
+
+                const notifications = data.notifications || [];
+
+                // If no notifications, show empty state
+                if (notifications.length === 0) {
+                    if (notificationsFeed.children.length === 1 && notificationsFeed.children[0].classList.contains('notifications-loading')) {
+                        notificationsFeed.innerHTML = '<div class="notifications-empty">No check-ins yet</div>';
+                    }
+                    return;
+                }
+
+                // Clear loading message on first data
+                if (notificationsFeed.children[0]?.classList.contains('notifications-loading')) {
+                    notificationsFeed.innerHTML = '';
+                }
+
+                // Build new list
+                const fragment = document.createDocumentFragment();
+
+                notifications.forEach(notif => {
+                    const item = document.createElement('div');
+                    item.className = 'notification-item';
+
+                    // Mark as new if higher ID than we've seen
+                    if (notif.id > lastNotificationId) {
+                        item.classList.add('new');
+                        lastNotificationId = notif.id;
+                    }
+
+                    item.innerHTML = `
+                        <div class="notification-info">
+                            <div class="notification-name">✓ ${notif.name || 'Unknown'}</div>
+                            <div class="notification-time">
+                                ID: ${notif.emp_id || 'N/A'} • ${formatTime(notif.time)}
+                                ${notif.latitude && notif.longitude ? `• <a href="https://maps.google.com/?q=${notif.latitude},${notif.longitude}" target="_blank" style="color:#667eea; text-decoration:none; font-size:11px;">📍 Map</a>` : ''}
+                            </div>
+                        </div>
+                        <div class="notification-badge">✅</div>
+                    `;
+                    fragment.appendChild(item);
+                });
+
+                notificationsFeed.innerHTML = '';
+                notificationsFeed.appendChild(fragment);
+            })
+            .catch(err => {
+                console.error('Failed to fetch notifications:', err);
+            });
+    }
+
+    // Fetch notifications immediately and then every 3 seconds
+    fetchNotifications();
+    setInterval(fetchNotifications, 3000);
+</script>
+</body>
+</html>
